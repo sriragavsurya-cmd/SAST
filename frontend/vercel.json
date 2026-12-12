@@ -6,9 +6,6 @@
   "installCommand": "npm install",
   "devCommand": "npm run dev",
   "regions": ["iad1"],
-  "env": {
-    "VITE_API_URL": "@proveit-sast-api-url"
-  },
   "routes": [
     {
       "src": "/assets/.*",
