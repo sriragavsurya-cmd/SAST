@@ -1,0 +1,76 @@
+# =============================================================================
+# ProveIt-SAST .gitignore
+# =============================================================================
+
+# Environment files (contains secrets - NEVER commit)
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+__pycache__/
+*.py[c]
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+
+# Build outputs
+dist/
+build/
+*.egg-info/
+*.egg
+.next/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# Test coverage
+coverage/
+.coverage
+.pytest_cache/
+htmlcov/
+
+# Docker
+.dockerignore
+
+# Evidence storage
+evidence/
+
+# Temporary
+tmp/
+temp/
+*.tmp
+
+# Certificates
+*.pem
+*.key
+*.crt
+
+# IDE specific
+*.code-workspace
+
+# Package lock (optional - commit if you want reproducible installs)
+# package-lock.json
+
+# Alembic versions (generated)
+alembic.ini
+
+# Frontend
+*.tsbuildinfo

@@ -1,0 +1,251 @@
+"""ProveIt-SAST Confidence Calibration Engine.
+
+Implements reliability diagrams, Expected Calibration Error (ECE), Brier score,
+isotonic regression, and temperature scaling for calibrating agent confidence.
+"""
+
+import structlog
+import json
+import numpy as np
+from typing import Dict, Any, List, Optional, Tuple
+from datetime import datetime
+from sklearn.isotonic import IsotonicRegression
+from sklearn.metrics import brier_score_loss
+from core.config import settings
+
+logger = structlog.get_logger("calibration")
+
+
+class CalibrationEngine:
+    """Confidence calibration engine for agent verdicts."""
+
+    def __init__(self):
+        self.calibration_data: List[Dict[str, Any]] = []
+        self.isotonic_model: Optional[IsotonicRegression] = None
+        self.temperature: float = 1.0
+        self.is_calibrated: bool = False
+        self.ece: Optional[float] = None
+        self.brier_score: Optional[float] = None
+
+    def add_calibration_sample(
+        self,
+        predicted_confidence: int,
+        actual_correct: bool,
+        agent_name: str,
+        alert_id: str,
+        verdict: str,
+    ):
+        """Add a labeled calibration sample."""
+        self.calibration_data.append({
+            "predicted_confidence": predicted_confidence,
+            "actual_correct": actual_correct,
+            "agent_name": agent_name,
+            "alert_id": alert_id,
+            "verdict": verdict,
+            "timestamp": datetime.utcnow().isoformat(),
+        })
+        logger.info(
+            "calibration_sample_added",
+            agent=agent_name,
+            confidence=predicted_confidence,
+            correct=actual_correct,
+        )
+
+    def compute_ece(
+        self,
+        n_bins: int = 10,
+    ) -> float:
+        """Compute Expected Calibration Error."""
+        if not self.calibration_data:
+            return 0.0
+
+        confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
+        accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
+
+        bin_boundaries = np.linspace(0, 1, n_bins + 1)
+        ece = 0.0
+
+        for i in range(n_bins):
+            bin_lower = bin_boundaries[i]
+            bin_upper = bin_boundaries[i + 1]
+            in_bin = (confidences > bin_lower) & (confidences <= bin_upper)
+            prop_in_bin = in_bin.mean()
+
+            if prop_in_bin > 0:
+                accuracy_in_bin = accuracies[in_bin].mean()
+                avg_confidence_in_bin = confidences[in_bin].mean()
+                ece += prop_in_bin * abs(avg_confidence_in_bin - accuracy_in_bin)
+
+        self.ece = float(ece)
+        return self.ece
+
+    def compute_brier_score(self) -> float:
+        """Compute Brier score for confidence calibration."""
+        if not self.calibration_data:
+            return 0.0
+
+        confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
+        accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
+
+        self.brier_score = float(brier_score_loss(accuracies, confidences))
+        return self.brier_score
+
+    def compute_reliability_diagram(
+        self,
+        n_bins: int = 10,
+    ) -> List[Dict[str, Any]]:
+        """Compute reliability diagram data."""
+        if not self.calibration_data:
+            return []
+
+        confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
+        accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
+
+        bin_boundaries = np.linspace(0, 1, n_bins + 1)
+        diagram = []
+
+        for i in range(n_bins):
+            bin_lower = bin_boundaries[i]
+            bin_upper = bin_boundaries[i + 1]
+            in_bin = (confidences > bin_lower) & (confidences <= bin_upper)
+            prop_in_bin = in_bin.mean()
+
+            if prop_in_bin > 0:
+                accuracy_in_bin = float(accuracies[in_bin].mean())
+                avg_confidence_in_bin = float(confidences[in_bin].mean())
+                count = int(in_bin.sum())
+            else:
+                accuracy_in_bin = 0.0
+                avg_confidence_in_bin = float((bin_lower + bin_upper) / 2)
+                count = 0
+
+            diagram.append({
+                "bin_lower": round(bin_lower, 3),
+                "bin_upper": round(bin_upper, 3),
+                "avg_confidence": round(avg_confidence_in_bin, 3),
+                "accuracy": round(accuracy_in_bin, 3),
+                "count": count,
+                "gap": round(abs(avg_confidence_in_bin - accuracy_in_bin), 3),
+            })
+
+        return diagram
+
+    def fit_isotonic_regression(self) -> bool:
+        """Fit isotonic regression model for calibration."""
+        if len(self.calibration_data) < 10:
+            logger.warning("insufficient_calibration_data", count=len(self.calibration_data))
+            return False
+
+        confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
+        accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
+
+        self.isotonic_model = IsotonicRegression(out_of_bounds="clip")
+        self.isotonic_model.fit(confidences, accuracies)
+        self.is_calibrated = True
+
+        logger.info("isotonic_model_fitted", samples=len(self.calibration_data))
+        return True
+
+    def fit_temperature_scaling(self) -> bool:
+        """Fit temperature scaling for calibration."""
+        if len(self.calibration_data) < 10:
+            logger.warning("insufficient_calibration_data", count=len(self.calibration_data))
+            return False
+
+        # Simple temperature scaling: find optimal temperature
+        confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
+        accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
+
+        # Grid search for optimal temperature
+        best_temp = 1.0
+        best_ece = float("inf")
+
+        for temp in np.linspace(0.5, 3.0, 50):
+            calibrated = confidences ** (1.0 / temp)
+            bin_boundaries = np.linspace(0, 1, 11)
+            ece = 0.0
+            for i in range(10):
+                bl = bin_boundaries[i]
+                bu = bin_boundaries[i + 1]
+                in_bin = (calibrated > bl) & (calibrated <= bu)
+                if in_bin.mean() > 0:
+                    ece += in_bin.mean() * abs(calibrated[in_bin].mean() - accuracies[in_bin].mean())
+            if ece < best_ece:
+                best_ece = ece
+                best_temp = float(temp)
+
+        self.temperature = best_temp
+        self.is_calibrated = True
+        logger.info("temperature_scaling_fitted", temperature=best_temp, ece=best_ece)
+        return True
+
+    def calibrate_confidence(
+        self,
+        raw_confidence: int,
+        method: str = "isotonic",
+    ) -> Dict[str, Any]:
+        """Calibrate a raw confidence score."""
+        if not self.is_calibrated or not self.calibration_data:
+            return {
+                "calibrated_confidence": raw_confidence,
+                "raw_confidence": raw_confidence,
+                "calibration_available": False,
+                "method": "none",
+            }
+
+        raw_prob = raw_confidence / 100.0
+
+        if method == "isotonic" and self.isotonic_model:
+            calibrated_prob = float(self.isotonic_model.predict([raw_prob])[0])
+        elif method == "temperature" and self.temperature != 1.0:
+            calibrated_prob = float(raw_prob ** (1.0 / self.temperature))
+            calibrated_prob = min(max(calibrated_prob, 0.0), 1.0)
+        else:
+            calibrated_prob = raw_prob
+
+        calibrated_confidence = int(round(calibrated_prob * 100))
+
+        return {
+            "calibrated_confidence": calibrated_confidence,
+            "raw_confidence": raw_confidence,
+            "calibration_available": True,
+            "method": method,
+            "ece": self.ece,
+            "brier_score": self.brier_score,
+        }
+
+    def get_calibration_metrics(self) -> Dict[str, Any]:
+        """Get all calibration metrics."""
+        if not self.calibration_data:
+            return {
+                "expected_calibration_error": 0.0,
+                "brier_score": 0.0,
+                "reliability_diagram_data": [],
+                "calibration_available": False,
+                "sample_count": 0,
+            }
+
+        self.compute_ece()
+        self.compute_brier_score()
+
+        return {
+            "expected_calibration_error": round(self.ece, 4) if self.ece is not None else 0.0,
+            "brier_score": round(self.brier_score, 4) if self.brier_score is not None else 0.0,
+            "reliability_diagram_data": self.compute_reliability_diagram(),
+            "calibration_available": self.is_calibrated,
+            "sample_count": len(self.calibration_data),
+            "temperature": self.temperature,
+            "isotonic_fitted": self.isotonic_model is not None,
+        }
+
+
+# Global calibration engine instance
+calibration_engine = CalibrationEngine()
+
+
+def calibrate_agent_confidence(
+    raw_confidence: int,
+    method: str = "isotonic",
+) -> Dict[str, Any]:
+    """Convenience function to calibrate agent confidence."""
+    return calibration_engine.calibrate_confidence(raw_confidence, method=method)
