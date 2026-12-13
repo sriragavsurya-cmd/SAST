@@ -9,7 +9,7 @@ import hashlib
 from datetime import datetime, timezone
 import asyncio
 
-from core.llm_provider import llm_manager, LLMResponse
+from app.llm_provider import llm_manager, LLMResponse
 
 
 class AgentResult(BaseModel):

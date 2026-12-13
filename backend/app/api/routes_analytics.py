@@ -1,7 +1,7 @@
 """ProveIt-SAST Analytics Routes."""
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from uuid import UUID
 import structlog
 

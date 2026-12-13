@@ -11,7 +11,7 @@ import os
 from app.database import database
 from app import schemas
 from app.auth import get_current_user, require_security_engineer, require_developer, require_auditor
-from ingestion.ingestion import IngestionPipeline, SemgrepIntegration, CodeQLIntegration
+from app.services.ingestion_service import IngestionPipeline, SemgrepIntegration, CodeQLIntegration
 
 logger = structlog.get_logger("scans")
 

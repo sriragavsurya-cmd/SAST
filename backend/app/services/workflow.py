@@ -6,10 +6,10 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
 
 from app.database import database
-from core.llm_provider import llm_manager, initialize_llm_providers
+from app.llm_provider import llm_manager, initialize_llm_providers
 from app.services.services import ScoringService, BuildService, ProofExecutionService
-from services.calibration_engine import calibration_engine
-from ingestion.ingestion import IngestionPipeline
+from app.services.calibration_engine import calibration_engine
+from app.services.ingestion_service import IngestionPipeline
 from agents.agents import (
     PlannerAgent,
     ReachabilityAnalystAgent,
@@ -20,6 +20,22 @@ from agents.agents import (
 from mcp_servers.base import MCPServer
 
 logger = structlog.get_logger("workflow")
+
+# State transition rules: (from_state, action) -> to_state
+STATE_TRANSITIONS = {
+    ("new", "ingest"): "new",
+    ("new", "hypothesize"): "hypothesizing",
+    ("hypothesizing", "build"): "building",
+    ("hypothesizing", "refute"): "refuted",
+    ("building", "prove"): "proving",
+    ("proving", "refute"): "refuted",
+    ("proving", "score"): "proven",
+    ("proven", "report"): "proven",
+    ("refuted", "report"): "refuted",
+    ("unknown", "report"): "unknown",
+}
+
+VALID_STATES = {"new", "hypothesizing", "building", "proving", "proven", "refuted", "unknown"}
 
 
 class ProveItSASTWorkflow:
@@ -42,8 +58,9 @@ class ProveItSASTWorkflow:
         initialize_llm_providers()
 
         # MCP servers are loaded externally and injected
+        self._create_agents()
         self._initialized = True
-        logger.info("workflow_initialized", agents=5)
+        logger.info("workflow_initialized", agents=5, mcp_servers=len(self.mcp_servers))
 
     def register_mcp_server(self, name: str, server: MCPServer):
         """Register an MCP server."""

@@ -7,7 +7,7 @@ import time
 from typing import Dict, Any, Optional, List, Type, TypeVar
 from pydantic import BaseModel
 from datetime import datetime, timezone
-from core.config import settings
+from app.config import settings
 
 logger = structlog.get_logger("llm")
 
@@ -131,7 +131,6 @@ class NVIDIAProvider(LLMProvider):
 
     def estimate_cost(self, tokens: int) -> float:
         """Estimate NVIDIA Nemotron cost."""
-        # NVIDIA API pricing varies; this is a placeholder
         return tokens * 0.0001 / 1000
 
 
@@ -146,7 +145,7 @@ class MockProvider(LLMProvider):
         max_tokens: Optional[int] = None,
     ) -> LLMResponse:
         """Return a mock response."""
-        await asyncio.sleep(0.1)  # Simulate latency
+        await asyncio.sleep(0.1)
         content = json.dumps({"status": "mock", "response": "placeholder"})
 
         structured = None
@@ -179,7 +178,6 @@ class LLMManager:
         self.total_cost = 0.0
 
     def register_provider(self, name: str, provider: LLMProvider):
-        """Register an LLM provider."""
         self.providers[name] = provider
         logger.info("provider_registered", name=name)
 
@@ -191,7 +189,6 @@ class LLMManager:
         token_budget: int = 5000,
         max_steps: int = 10,
     ):
-        """Configure an agent's LLM settings."""
         provider = self.providers.get(provider_name)
         if not provider:
             raise ValueError(f"Provider {provider_name} not registered")
@@ -211,7 +208,6 @@ class LLMManager:
         messages: List[Dict[str, str]],
         response_format: Optional[Type[BaseModel]] = None,
     ) -> LLMResponse:
-        """Complete a request for a specific agent with budget tracking."""
         config = self.agent_configs.get(agent_name)
         if not config:
             raise ValueError(f"No LLM config for agent: {agent_name}")
@@ -227,11 +223,9 @@ class LLMManager:
             max_tokens=config.max_tokens,
         )
 
-        # Track usage
         self.total_tokens += response.tokens_used
         self.total_cost += response.cost_usd
 
-        # Log execution
         self.execution_log.append({
             "agent": agent_name,
             "provider": config.provider,
@@ -253,7 +247,6 @@ class LLMManager:
         return response
 
     def get_usage_stats(self) -> Dict[str, Any]:
-        """Get overall LLM usage statistics."""
         return {
             "total_tokens": self.total_tokens,
             "total_cost_usd": round(self.total_cost, 4),
@@ -268,7 +261,6 @@ llm_manager = LLMManager()
 
 def initialize_llm_providers():
     """Initialize LLM providers from configuration."""
-    # NVIDIA Nemotron provider
     if settings.nvidia_api_key:
         nvidia_config = LLMProviderConfig(
             provider="nvidia",
@@ -285,14 +277,12 @@ def initialize_llm_providers():
     else:
         logger.warning("nvidia_api_key_missing", message="NVIDIA API key not configured; using mock provider")
 
-    # Always register mock provider for fallback/testing
     mock_config = LLMProviderConfig(
         provider="mock",
         model="mock-model",
     )
     llm_manager.register_provider("mock", MockProvider(mock_config))
 
-    # Configure agents
     agent_configs = [
         ("planner", "nvidia" if settings.nvidia_api_key else "mock", settings.nvidia_model, settings.planner_token_budget, settings.agent_max_steps),
         ("reachability_analyst", "nvidia" if settings.nvidia_api_key else "mock", settings.nvidia_model, settings.reachability_token_budget, settings.agent_max_steps),

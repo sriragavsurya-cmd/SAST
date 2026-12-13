@@ -119,7 +119,7 @@ async def get_alert_state(
 @router.get("/transitions")
 async def list_valid_transitions():
     """List all valid state transitions."""
-    from orchestrator.main import STATE_TRANSITIONS, VALID_STATES
+    from app.services.workflow import STATE_TRANSITIONS, VALID_STATES
     return {
         "valid_states": list(VALID_STATES),
         "transitions": [

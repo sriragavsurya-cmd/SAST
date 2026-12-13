@@ -5,7 +5,7 @@ import importlib.util
 import os
 from unittest.mock import MagicMock, patch
 
-from services.calibration_engine import calibration_engine
+from app.services.calibration_engine import calibration_engine
 
 
 def _load_exploit_proof_module():

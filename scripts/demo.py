@@ -18,7 +18,7 @@ backend_dir = os.path.join(project_root, "backend")
 sys.path.insert(0, backend_dir)
 sys.path.insert(0, project_root)
 
-from services.workflow import ProveItSASTWorkflow
+from app.services.workflow import ProveItSASTWorkflow
 
 
 async def main():

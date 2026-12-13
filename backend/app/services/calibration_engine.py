@@ -2,6 +2,9 @@
 
 Implements reliability diagrams, Expected Calibration Error (ECE), Brier score,
 isotonic regression, and temperature scaling for calibrating agent confidence.
+
+Schema source of truth: supabase/migrations/0001_init_schema.sql
+These models are a typed read/write layer ON TOP of that schema.
 """
 
 import structlog
@@ -11,7 +14,7 @@ from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime
 from sklearn.isotonic import IsotonicRegression
 from sklearn.metrics import brier_score_loss
-from core.config import settings
+from app.config import settings
 
 logger = structlog.get_logger("calibration")
 
@@ -152,11 +155,9 @@ class CalibrationEngine:
             logger.warning("insufficient_calibration_data", count=len(self.calibration_data))
             return False
 
-        # Simple temperature scaling: find optimal temperature
         confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
         accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
 
-        # Grid search for optimal temperature
         best_temp = 1.0
         best_ece = float("inf")
 
@@ -176,6 +177,7 @@ class CalibrationEngine:
 
         self.temperature = best_temp
         self.is_calibrated = True
+
         logger.info("temperature_scaling_fitted", temperature=best_temp, ece=best_ece)
         return True
 

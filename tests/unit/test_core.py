@@ -10,7 +10,8 @@ from uuid import uuid4
 # Import modules to test
 from app.config import settings
 from app.logging import get_logger
-from ingestion.ingestion import SARIFParser, DeduplicationEngine, SemgrepIntegration, CodeQLIntegration
+from app import schemas
+from app.services.ingestion_service import SARIFParser, DeduplicationEngine, SemgrepIntegration, CodeQLIntegration
 from app.services.services import ScoringService, BuildService, ProofExecutionService, ReachabilityService
 from agents.agents import PlannerAgent, ReachabilityAnalystAgent, PoCEngineerAgent, RefuterValidatorAgent, ReporterAgent
 from mcp_servers.base import MCPServer
@@ -390,3 +391,32 @@ class TestReachabilityService:
         service = ReachabilityService()
         result = await service.query_reachability("unknown-ref", "/app/a.py", 10)
         assert result["reachable"] is False
+
+
+class TestAPIORMBoundary:
+    """Test that API responses never leak internal ORM/audit fields."""
+
+    def test_verdicts_schema_no_audit_fields(self):
+        """Verdict response schema must not expose audit_log fields."""
+        schema_fields = set(schemas.VerdictResponse.model_fields.keys())
+        assert "prev_hash" not in schema_fields
+        assert "hash" not in schema_fields
+
+    def test_alerts_schema_no_audit_fields(self):
+        """Alert response schema must not expose audit_log fields."""
+        schema_fields = set(schemas.AlertResponse.model_fields.keys())
+        assert "prev_hash" not in schema_fields
+        assert "hash" not in schema_fields
+
+    def test_audit_log_fields_not_in_other_schemas(self):
+        """No response schema (except audit log itself) should expose audit_log.prev_hash or audit_log.hash."""
+        from app import schemas as all_schemas
+        for name in dir(all_schemas):
+            obj = getattr(all_schemas, name)
+            if isinstance(obj, type) and issubclass(obj, all_schemas.BaseModel) and obj is not all_schemas.BaseModel:
+                # AuditLog schema legitimately has hash/prev_hash fields
+                if obj.__name__ in ("AuditLogBase", "AuditLogResponse", "AuditLog"):
+                    continue
+                fields = set(obj.model_fields.keys())
+                assert "prev_hash" not in fields, f"{name} exposes prev_hash"
+                assert "hash" not in fields, f"{name} exposes hash"

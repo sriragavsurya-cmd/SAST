@@ -2,7 +2,8 @@
 
 import pytest
 import importlib
-from orchestrator.main import app, STATE_TRANSITIONS, VALID_STATES
+from app.main import app
+from app.services.workflow import STATE_TRANSITIONS, VALID_STATES
 from fastapi.testclient import TestClient
 
 
@@ -74,7 +75,7 @@ class TestOrchestratorAPI:
 
     def test_list_valid_transitions(self):
         """Test listing valid transitions."""
-        response = client.get("/transitions")
+        response = client.get("/api/v1/orchestrator/transitions")
         assert response.status_code == 200
         data = response.json()
         assert "valid_states" in data

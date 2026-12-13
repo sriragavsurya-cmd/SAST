@@ -5,12 +5,12 @@ import asyncio
 import json
 from uuid import uuid4
 
-from services.workflow import ProveItSASTWorkflow
-from services.services import ScoringService
-from services.calibration_engine import calibration_engine
-from ingestion.ingestion import SARIFParser, DeduplicationEngine, IngestionPipeline
+from app.services.workflow import ProveItSASTWorkflow
+from app.services.services import ScoringService
+from app.services.calibration_engine import calibration_engine
+from app.services.ingestion_service import SARIFParser, DeduplicationEngine, IngestionPipeline
 from agents.agents import PlannerAgent, ReachabilityAnalystAgent, PoCEngineerAgent, RefuterValidatorAgent, ReporterAgent
-from core.llm_provider import llm_manager, initialize_llm_providers
+from app.llm_provider import llm_manager, initialize_llm_providers
 
 
 class TestFullWorkflow:
@@ -20,6 +20,70 @@ class TestFullWorkflow:
     def workflow(self):
         wf = ProveItSASTWorkflow()
         wf.initialize()
+        # Register mock MCP servers for testing
+        from mcp_servers.base import MCPServer, MCPTool
+
+        def make_mock_mcp(name):
+            server = MCPServer(name=name, port=9999)
+
+            def dummy_handler(params):
+                return {"result": "ok"}
+
+            server.register_tool(
+                name="query_reachability",
+                description="Mock reachability query",
+                input_schema={"type": "object", "properties": {}},
+                handler=dummy_handler,
+            )
+            server.register_tool(
+                name="build_callgraph",
+                description="Mock build callgraph",
+                input_schema={"type": "object", "properties": {}},
+                handler=dummy_handler,
+            )
+            server.register_tool(
+                name="resolve_build",
+                description="Mock resolve build",
+                input_schema={"type": "object", "properties": {}},
+                handler=dummy_handler,
+            )
+            server.register_tool(
+                name="build_image",
+                description="Mock build image",
+                input_schema={"type": "object", "properties": {}},
+                handler=lambda p: {"image_digest": "sha256:mock"},
+            )
+            server.register_tool(
+                name="start_sandbox",
+                description="Mock start sandbox",
+                input_schema={"type": "object", "properties": {}},
+                handler=lambda p: {"sandbox_id": "mock-sandbox"},
+            )
+            server.register_tool(
+                name="execute_proof",
+                description="Mock execute proof",
+                input_schema={"type": "object", "properties": {}},
+                handler=lambda p: {"result": "not_fired", "transcript_ref": "mock"},
+            )
+            server.register_tool(
+                name="stop_sandbox",
+                description="Mock stop sandbox",
+                input_schema={"type": "object", "properties": {}},
+                handler=lambda p: {"ack": True},
+            )
+            server.register_tool(
+                name="validate_payload",
+                description="Mock validate payload",
+                input_schema={"type": "object", "properties": {}},
+                handler=lambda p: {"pass": True, "payload_class": "canary_string", "validation_reason": "ok"},
+            )
+            return server
+
+        wf.mcp_servers["sast"] = make_mock_mcp("sast")
+        wf.mcp_servers["sandbox-build"] = make_mock_mcp("sandbox-build")
+        wf.mcp_servers["sandbox-run"] = make_mock_mcp("sandbox-run")
+        wf.mcp_servers["exploit-proof"] = make_mock_mcp("exploit-proof")
+        wf.mcp_servers["report"] = make_mock_mcp("report")
         return wf
 
     @pytest.mark.asyncio
@@ -326,7 +390,7 @@ class TestLLMProvider:
     @pytest.mark.asyncio
     async def test_mock_provider(self):
         """Test mock LLM provider."""
-        from core.llm_provider import MockProvider, LLMProviderConfig
+        from app.llm_provider import MockProvider, LLMProviderConfig
         provider = MockProvider(LLMProviderConfig(provider="mock", model="mock"))
         response = await provider.complete([
             {"role": "user", "content": "Hello"}

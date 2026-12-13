@@ -3,40 +3,39 @@
 Track completion of every architectural component from the PDF specification.
 
 ## Phase 1 — Architecture & Project Foundation
-- [x] Directory structure created
+- [x] Directory structure created (matches architecture doc)
 - [x] .env.example configuration
 - [x] Python dependencies (requirements.txt)
 - [x] Frontend package.json
 - [x] Docker Compose orchestration
-- [x] Core config module (core/config.py)
-- [x] Structured logging (core/logging.py)
-- [x] Database models (models/database.py)
-- [x] Database connection (core/database.py)
-- [x] Alembic migration (0001_initial.py)
-- [x] RLS policies (migrations/sql/rls_policies.sql)
-- [x] API schemas (api_gateway/schemas.py)
-- [x] API gateway main app (api_gateway/main.py)
-- [x] Auth module (api_gateway/auth.py)
-- [x] Route modules (projects, scans, alerts, orchestrator, evidence, reports, analytics, mcp)
+- [x] Core config module (backend/app/config.py)
+- [x] Structured logging (backend/app/logging.py)
+- [x] Database models (backend/app/models/database.py)
+- [x] Database connection (backend/app/database.py)
+- [x] RLS policies (supabase/migrations/0001_init_schema.sql)
+- [x] API schemas (backend/app/schemas.py)
+- [x] API gateway main app (backend/app/main.py)
+- [x] Auth module (backend/app/auth.py)
+- [x] Route modules (backend/app/api/ - 8 route files)
 - [x] MCP base class (mcp_servers/base.py)
-- [x] Agent base class + 5 agents (agents/agents.py)
-- [x] Ingestion service (ingestion/ingestion.py)
-- [x] Core services (services/services.py)
+- [x] Agent base class + 5 agents (agents/ - top-level)
+- [x] Ingestion service (backend/app/services/ingestion_service.py)
+- [x] Core services (backend/app/services/services.py)
 - [x] Frontend types, services, App, pages, layout
 - [x] Frontend config (vite.config.ts, tsconfig.json, tailwind.config.js)
 
 ## Phase 2 — Database & Backend
-- [x] Supabase client integration (core/supabase_client.py)
-- [x] Alembic env.py (migrations/env.py)
-- [x] RLS policies (migrations/sql/rls_policies.sql)
-- [x] Authentication with JWT (api_gateway/auth.py)
-- [x] Project management CRUD (routes_projects.py)
-- [x] Alert management CRUD (routes_alerts.py)
-- [x] API gateway middleware (rate limiting, security headers, request logging)
+- [x] Supabase client integration (backend/app/supabase_client.py)
+- [x] Supabase migration (supabase/migrations/0001_init_schema.sql with RLS)
+- [x] RLS policies (4 roles: admin, security-engineer, developer, auditor)
+- [x] Authentication with JWT (backend/app/auth.py)
+- [x] Project management CRUD (backend/app/api/routes_projects.py)
+- [x] Alert management CRUD (backend/app/api/routes_alerts.py)
+- [x] API gateway middleware (backend/app/middleware.py)
 
 ## Phase 3 — Static Analysis
-- [x] Semgrep integration (ingestion/ingestion.py)
-- [x] CodeQL integration (ingestion/ingestion.py)
+- [x] Semgrep integration (backend/app/services/ingestion_service.py)
+- [x] CodeQL integration (backend/app/services/ingestion_service.py)
 - [x] SARIF ingestion (SARIFParser)
 - [x] Findings normalization
 - [x] Alert deduplication (DeduplicationEngine)
@@ -45,31 +44,31 @@ Track completion of every architectural component from the PDF specification.
 - [x] API endpoints: POST /ingest, POST /semgrep, POST /codeql
 
 ## Phase 4 — Agent Architecture
-- [x] Planner agent
-- [x] Reachability Analyst agent
-- [x] PoC Engineer agent
-- [x] Refuter/Validator agent
-- [x] Reporter agent
-- [x] LLM provider layer (NVIDIA Nemotron + Mock provider)
+- [x] Planner agent (agents/planner/planner_agent.py)
+- [x] Reachability Analyst agent (agents/reachability_analyst/reachability_agent.py)
+- [x] PoC Engineer agent (agents/poc_engineer/poc_agent.py)
+- [x] Refuter/Validator agent (agents/refuter/refuter_agent.py)
+- [x] Reporter agent (agents/reporter/reporter_agent.py)
+- [x] LLM provider layer (backend/app/llm_provider.py)
 - [x] LLM manager with agent-specific config, cost tracking, execution logging
 - [x] Per-agent token budgets and step limits
 
 ## Phase 5 — MCP Servers
-- [x] sast-mcp (run_scan, get_alerts, build_callgraph, query_reachability)
-- [x] sandbox-build-mcp (resolve_build, build_image)
-- [x] sandbox-run-mcp (start_sandbox, stop_sandbox, inspect_sandbox)
-- [x] exploit-proof-mcp (validate_payload, execute_proof, diff_state)
-- [x] report-mcp (map_cwe, score_cvss, assemble_evidence_bundle)
+- [x] sast-mcp (mcp_servers/sast_mcp/server.py)
+- [x] sandbox-build-mcp (mcp_servers/sandbox_build_mcp/server.py)
+- [x] sandbox-run-mcp (mcp_servers/sandbox_run_mcp/server.py)
+- [x] exploit-proof-mcp (mcp_servers/exploit_proof_mcp/server.py)
+- [x] report-mcp (mcp_servers/report_mcp/server.py)
 - [x] Audit hashing on all MCP calls
-- [x] Forbidden payload class enforcement (exploit-proof-mcp)
+- [x] Forbidden payload class enforcement
 
 ## Phase 6 — Reachability & Proof Engine
-- [x] Call graph builder (services/services.py)
-- [x] Reachability tracing (services/services.py)
+- [x] Call graph builder (backend/app/services/services.py)
+- [x] Reachability tracing (backend/app/services/services.py)
 - [x] Hypothesis generation (ReachabilityAnalystAgent)
 - [x] PoC artifact construction (PoCEngineerAgent)
 - [x] Payload validation (exploit-proof-mcp)
-- [x] Evidence capture (services/services.py)
+- [x] Evidence capture (ProofExecutionService)
 
 ## Phase 7 — Docker Sandbox
 - [x] Isolated builds (BuildService)
@@ -100,28 +99,42 @@ Track completion of every architectural component from the PDF specification.
 - [x] Individual vulnerability reports (ReporterAgent)
 - [x] Project-level reports
 - [x] Report verification pass (ReporterAgent._verify_claims)
-- [x] Complete workflow integration (services/workflow.py)
+- [x] Complete workflow integration (backend/app/services/workflow.py)
 - [x] Evidence replay (workflow.replay_proof)
 
 ## Phase 11 — Testing & Hardening
 - [x] Unit tests (tests/unit/test_core.py, test_orchestrator.py)
 - [x] Integration tests (tests/integration/test_workflow.py)
 - [x] Security tests (tests/security/test_security.py)
-- [x] 59 tests passing
+- [x] 62 tests passing (59 original + 3 regression tests)
 - [x] Agent failure scenarios
 - [x] Access control tests (RLS roles)
 - [x] Payload safety enforcement tests
+- [x] API/ORM boundary regression test (no audit field leakage)
 
 ## Phase 12 — Final Delivery
-- [x] Documentation (README.md, AGENTS.md)
+- [x] Documentation (README.md, AGENTS.md, docs/architecture.md)
 - [x] Deployment configuration (docker-compose.yml, Dockerfiles)
 - [x] Demonstration workflow (scripts/demo.py)
 - [x] Startup script (scripts/start_proveit.py)
-- [x] Research evaluation framework (calibration_engine.py)
+- [x] Research evaluation framework (evaluation/)
 - [x] Academic project structure
 
+## Removed Components (Cleanup)
+
+The following legacy directories were removed during cleanup:
+- `backend/core/` → Replaced by `backend/app/` (config, logging, database, middleware, supabase_client, llm_provider)
+- `backend/ingestion/` → Replaced by `backend/app/services/ingestion_service.py`
+- `backend/services/` → Replaced by `backend/app/services/` (services, calibration_engine, workflow)
+- `backend/agents/` → Replaced by top-level `agents/` (one package per role)
+- `backend/mcp_servers/` → Replaced by top-level `mcp_servers/` (one directory per server)
+- `backend/orchestrator/` → Replaced by `backend/app/services/workflow.py`
+- `backend/migrations/` (Alembic) → Replaced by `supabase/migrations/0001_init_schema.sql` (schema source of truth)
+- `backend/alembic.ini` → Removed (Alembic no longer used)
+- `alembic` dependency → Removed from requirements.txt and pyproject.toml
+
 ## Test Results
-- **59 tests passing** (unit, integration, security)
+- **62 tests passing** (unit, integration, security)
 - **0 test failures**
 
 ## Infrastructure Requirements
@@ -134,7 +147,6 @@ Track completion of every architectural component from the PDF specification.
 - NVIDIA Nemotron API key (or compatible LLM provider)
 
 ## Known Limitations
-- MCP servers simulate Docker/sandbox execution (production requires Docker socket access via DockerSandboxService)
-- Authentication uses JWT placeholder (production requires Supabase Auth integration)
-- Calibration requires labeled benchmark data (marked as provisional without data)
+- Backend deployment target is not yet finalized (frontend is on Vercel; backend/MCP servers/sandbox pool run via docker-compose.yml)
+- Calibration requires labeled benchmark data (provisional without data)
 - Frontend requires npm install and build step

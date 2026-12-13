@@ -1,4 +1,10 @@
-"""ProveIt-SAST Database Connection Module."""
+"""ProveIt-SAST Database Connection Module.
+
+Schema source of truth: supabase/migrations/0001_init_schema.sql
+These SQLAlchemy models in backend/app/models/ are a typed read/write layer
+ON TOP of that schema, not an independent source of it. They must stay in
+sync with supabase/migrations/ manually.
+"""
 
 from databases import Database
 from sqlalchemy import create_engine

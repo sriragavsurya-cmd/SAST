@@ -1,4 +1,10 @@
-"""ProveIt-SAST Models - SQLAlchemy ORM definitions."""
+"""ProveIt-SAST Models - SQLAlchemy ORM definitions.
+
+Schema source of truth: supabase/migrations/0001_init_schema.sql
+These SQLAlchemy models are a typed read/write layer ON TOP of that schema,
+not an independent source of it. They must stay in sync with
+supabase/migrations/ manually.
+"""
 
 from datetime import datetime
 from typing import Optional, List, Dict, Any
