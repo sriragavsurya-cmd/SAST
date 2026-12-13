@@ -1,0 +1,33 @@
+# ProveIt-SAST Testbed: OWASP WebGoat
+# Benchmark test application for various web vulnerabilities
+
+version: "3.8"
+
+services:
+  webgoat:
+    image: webgoat/webgoat:latest
+    ports:
+      - "8080:8080"
+    networks:
+      - webgoat-net
+    restart: unless-stopped
+
+networks:
+  webgoat-net:
+    driver: bridge
+
+# Benchmark configuration
+benchmark:
+  name: "OWASP WebGoat"
+  version: "latest"
+  cwe_classes:
+    - "CWE-89"   # SQL Injection
+    - "CWE-79"   # XSS
+    - "CWE-78"   # Command Injection
+    - "CWE-22"   # Path Traversal
+    - "CWE-601"  # Open Redirect
+    - "CWE-94"   # Code Injection
+  expected_findings: 25
+  expected_proven: 20
+  expected_refuted: 5
+  expected_unknown: 0

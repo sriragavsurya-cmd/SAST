@@ -74,3 +74,5 @@ alembic.ini
 
 # Frontend
 *.tsbuildinfo
+.vercel
+.env*

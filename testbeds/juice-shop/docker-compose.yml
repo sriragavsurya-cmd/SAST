@@ -1,0 +1,32 @@
+# ProveIt-SAST Testbed: OWASP Juice Shop
+# Benchmark test application for various web vulnerabilities
+
+version: "3.8"
+
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    ports:
+      - "3000:3000"
+    networks:
+      - juice-shop-net
+    restart: unless-stopped
+
+networks:
+  juice-shop-net:
+    driver: bridge
+
+# Benchmark configuration
+benchmark:
+  name: "OWASP Juice Shop"
+  version: "latest"
+  cwe_classes:
+    - "CWE-79"   # XSS
+    - "CWE-89"   # SQL Injection
+    - "CWE-78"   # Command Injection
+    - "CWE-22"   # Path Traversal
+    - "CWE-601"  # Open Redirect
+  expected_findings: 20
+  expected_proven: 16
+  expected_refuted: 4
+  expected_unknown: 0

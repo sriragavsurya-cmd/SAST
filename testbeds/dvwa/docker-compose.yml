@@ -1,0 +1,52 @@
+# ProveIt-SAST Testbed: DVWA (Damn Vulnerable Web Application)
+# Benchmark test application for SQL Injection, XSS, Command Injection, etc.
+
+version: "3.8"
+
+services:
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    ports:
+      - "8080:80"
+    environment:
+      - MYSQL_ROOT_PASSWORD=password
+      - MYSQL_DATABASE=dvwa
+      - MYSQL_USER=dvwa
+      - MYSQL_PASSWORD=password
+    networks:
+      - dvwa-net
+    restart: unless-stopped
+
+  dvwa-db:
+    image: mysql:5.7
+    environment:
+      - MYSQL_ROOT_PASSWORD=password
+      - MYSQL_DATABASE=dvwa
+      - MYSQL_USER=dvwa
+      - MYSQL_PASSWORD=password
+    networks:
+      - dvwa-net
+    volumes:
+      - dvwa-db-data:/var/lib/mysql
+    restart: unless-stopped
+
+networks:
+  dvwa-net:
+    driver: bridge
+
+volumes:
+  dvwa-db-data:
+
+# Benchmark configuration
+benchmark:
+  name: "DVWA"
+  version: "latest"
+  cwe_classes:
+    - "CWE-89"   # SQL Injection
+    - "CWE-79"   # XSS
+    - "CWE-78"   # Command Injection
+    - "CWE-22"   # Path Traversal
+  expected_findings: 15
+  expected_proven: 12
+  expected_refuted: 3
+  expected_unknown: 0

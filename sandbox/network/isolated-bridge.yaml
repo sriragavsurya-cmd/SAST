@@ -1,0 +1,21 @@
+# ProveIt-SAST Sandbox Network Configuration
+# Isolated bridge network for proof-execution sandbox pool
+
+version: "3.8"
+
+networks:
+  proveit-sandbox-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+    # Restrict inter-container communication
+    enable_icc: false
+    # No external DNS
+    options:
+      com.docker.network.bridge.enable_icc: "false"
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+
+services:
+  # Sandbox network infrastructure only - no application services
+  # Individual sandbox containers are started dynamically by the sandbox-run-mcp

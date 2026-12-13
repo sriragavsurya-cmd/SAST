@@ -1,0 +1,33 @@
+# ProveIt-SAST Testbed: OWASP Benchmark Project
+# Standardized benchmark for evaluating SAST/DAST tools
+
+version: "3.8"
+
+services:
+  owasp-benchmark:
+    image: owasp/benchmark:latest
+    ports:
+      - "8080:8080"
+    networks:
+      - owasp-benchmark-net
+    restart: unless-stopped
+
+networks:
+  owasp-benchmark-net:
+    driver: bridge
+
+# Benchmark configuration
+benchmark:
+  name: "OWASP Benchmark"
+  version: "latest"
+  cwe_classes:
+    - "CWE-78"   # Command Injection
+    - "CWE-89"   # SQL Injection
+    - "CWE-79"   # XSS
+    - "CWE-22"   # Path Traversal
+    - "CWE-352"  # CSRF
+    - "CWE-79"   # XSS
+  expected_findings: 50
+  expected_proven: 40
+  expected_refuted: 8
+  expected_unknown: 2

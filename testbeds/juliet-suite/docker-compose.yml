@@ -1,0 +1,36 @@
+# ProveIt-SAST Testbed: NIST Juliet Test Suite
+# C/C++ and Java test suite for static analysis evaluation
+
+version: "3.8"
+
+services:
+  juliet-suite:
+    image: juliet/suite:latest
+    ports:
+      - "8080:8080"
+    networks:
+      - juliet-net
+    restart: unless-stopped
+
+networks:
+  juliet-net:
+    driver: bridge
+
+# Benchmark configuration
+benchmark:
+  name: "NIST Juliet Test Suite"
+  version: "1.3"
+  languages:
+    - "C/C++"
+    - "Java"
+  cwe_classes:
+    - "CWE-78"   # Command Injection
+    - "CWE-89"   # SQL Injection
+    - "CWE-79"   # XSS
+    - "CWE-22"   # Path Traversal
+    - "CWE-352"  # CSRF
+    - "CWE-362"  # Race Condition
+  expected_findings: 100
+  expected_proven: 85
+  expected_refuted: 12
+  expected_unknown: 3

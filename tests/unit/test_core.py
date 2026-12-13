@@ -8,10 +8,10 @@ from datetime import datetime
 from uuid import uuid4
 
 # Import modules to test
-from core.config import settings
-from core.logging import get_logger
+from app.config import settings
+from app.logging import get_logger
 from ingestion.ingestion import SARIFParser, DeduplicationEngine, SemgrepIntegration, CodeQLIntegration
-from services.services import ScoringService, BuildService, ProofExecutionService, ReachabilityService
+from app.services.services import ScoringService, BuildService, ProofExecutionService, ReachabilityService
 from agents.agents import PlannerAgent, ReachabilityAnalystAgent, PoCEngineerAgent, RefuterValidatorAgent, ReporterAgent
 from mcp_servers.base import MCPServer
 
