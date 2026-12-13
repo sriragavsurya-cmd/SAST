@@ -53,6 +53,13 @@ htmlcov/
 # Evidence storage
 evidence/
 
+# Benchmark reports (generated output, not source)
+evaluation/reports/
+
+# Docker image cache
+.docker/
+docker-cache/
+
 # Temporary
 tmp/
 temp/
