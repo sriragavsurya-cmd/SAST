@@ -26,3 +26,6 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "tenacity>=8.2.3",
 ]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
