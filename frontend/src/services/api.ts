@@ -94,6 +94,51 @@ class ApiService {
     return response.data
   }
 
+  // Hypothesis
+  async getHypothesis(alertId: string) {
+    const response = await this.client.get(`/alerts/${alertId}/hypothesis`)
+    return response.data
+  }
+
+  // Proof
+  async getProof(alertId: string) {
+    const response = await this.client.get(`/proofs/alert/${alertId}`)
+    return response.data
+  }
+
+  // Refutation
+  async getRefutation(alertId: string) {
+    const response = await this.client.get(`/refutations/alert/${alertId}`)
+    return response.data
+  }
+
+  // Verdict
+  async getVerdict(alertId: string) {
+    const response = await this.client.get(`/verdicts/alert/${alertId}`)
+    return response.data
+  }
+
+  // Evidence
+  async getEvidence(alertId?: string) {
+    const params: any = {}
+    if (alertId) params.alert_id = alertId
+    const response = await this.client.get('/evidence/', { params })
+    return response.data
+  }
+
+  async createEvidence(data: Partial<Evidence>) {
+    const response = await this.client.post('/evidence/', data)
+    return response.data
+  }
+
+  // Replay
+  async replayProof(alertId: string) {
+    const response = await this.client.post(`/orchestrator/replay-proof`, {
+      alert_id: alertId,
+    })
+    return response.data
+  }
+
   // Orchestrator
   async transitionAlert(alertId: string, action: string, actor: string, details?: any) {
     const response = await this.client.post('/orchestrator/transition', {
@@ -107,18 +152,6 @@ class ApiService {
 
   async getAlertState(alertId: string) {
     const response = await this.client.get(`/orchestrator/state/${alertId}`)
-    return response.data
-  }
-
-  // Evidence
-  async getEvidence(projectId?: string) {
-    const params = projectId ? { project_id: projectId } : {}
-    const response = await this.client.get('/evidence/', { params })
-    return response.data
-  }
-
-  async createEvidence(data: Partial<Evidence>) {
-    const response = await this.client.post('/evidence/', data)
     return response.data
   }
 

@@ -1,0 +1,330 @@
+/* =============================================================================
+   ProveIt-SAST Design Tokens
+   Forensic/evidentiary interface — not a generic SaaS dashboard
+   ============================================================================= */
+
+@layer base {
+  :root {
+    /* Surface tokens */
+    --surface-dark: #0b0c0f;
+    --surface: #14161b;
+    --surface-elev: #1c2027;
+    --surface-hover: #23262e;
+
+    /* Text tokens */
+    --text-primary: #e8ea-ed;
+    --text-secondary: #8b949e;
+    --text-muted: #6e7681;
+    --text-inverse: #0b0c0f;
+
+    /* Border & divider */
+    --border: #30363d;
+    --border-focus: #58a6ff;
+
+    /* Brand & accent */
+    --brand: #58a6ff;
+    --brand-hover: #79b8ff;
+
+    /* Verdict colors — color + shape/icon, never color alone */
+    --verdict-proven: #2ea043;
+    --verdict-refuted: #cf222e;
+    --verdict-unknown: #d29922;
+    --verdict-proven-bg: #122d1a;
+    --verdict-refuted-bg: #3b1216;
+    --verdict-unknown-bg: #2f210a;
+
+    /* Shadows — subtle, not SaaS-card soft */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Light mode override */
+  .light-mode {
+    --surface-dark: #f6f8fa;
+    --surface: #ffffff;
+    --surface-elev: #f3f4f6;
+    --surface-hover: #eaecef;
+    --text-primary: #1c2128;
+    --text-secondary: #57606a;
+    --text-muted: #838d98;
+    --text-inverse: #ffffff;
+    --border: #d0d7de;
+    --border-focus: #58a6ff;
+    --brand: #0969da;
+    --brand-hover: #116cda;
+    --verdict-proven-bg: #d4edda;
+    --verdict-refuted-bg: #ffe3e6;
+    --verdict-unknown-bg: #fff3cd;
+  }
+}
+
+@layer components {
+  /* Evidence badge — clickable, clickable evidence ID */
+  .evidence-badge {
+    @apply inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono text-text-muted bg-surface-elev border border-border;
+    @apply hover:bg-surface-hover hover:border-border-focus cursor-pointer transition-colors duration-150;
+  }
+
+  /* Verdict badge — color + icon, never color alone */
+  .verdict-badge {
+    @apply inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold tracking-tight;
+    @apply text-text-primary;
+    @apply border-l-4;
+  }
+
+  .verdict-badge.proven {
+    @apply bg-verdict-proven-bg text-verdict-proven border-verdict-proven;
+  }
+
+  .verdict-badge.refuted {
+    @apply bg-verdict-refuted-bg text-verdict-refuted border-verdict-refuted;
+  }
+
+  .verdict-badge.unknown {
+    @apply bg-verdict-unknown-bg text-verdict-unknown border-verdict-unknown;
+  }
+
+  /* Priority chip — alert severity */
+  .priority-chip {
+    @apply inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider;
+  }
+
+  .priority-chip.critical { @apply bg-refuted/10 text-refuted border border-refuted/30; }
+  .priority-chip.high { @apply bg-unknown/10 text-unknown border border-unknown/30; }
+  .priority-chip.medium { @apply bg-brand/10 text-brand border border-brand/30; }
+  .priority-chip.low { @apply bg-text-secondary/10 text-text-secondary border border-text-secondary/30; }
+
+  /* Evidence card — case-file style */
+  .evidence-card {
+    @apply bg-surface border border-border rounded-sm p-4;
+  }
+
+  .evidence-card-header {
+    @apply flex items-center justify-between mb-3;
+  }
+
+  .evidence-id {
+    @apply text-[11px] font-mono text-text-muted;
+  }
+
+  .evidence-title {
+    @apply text-sm font-medium text-text-primary;
+  }
+
+  /* Code block for proofs/evidence */
+  .proof-block {
+    @apply bg-surface-dark border border-border rounded-sm p-4 overflow-x-auto font-mono text-xs text-text-secondary;
+  }
+
+  .proof-request {
+    @apply border-l-2 border-brand pl-3 mb-2;
+  }
+
+  .proof-response {
+    @apply border-l-2 border-verdict-proven pl-3;
+  }
+
+  /* Replay button — real action with confirmation state */
+  .replay-btn {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded text-sm font-medium bg-surface border border-border text-text-primary hover:bg-surface-hover hover:border-brand hover:text-brand transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50;
+    @apply disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .replay-btn.replaying {
+    @apply bg-verdict-proven text-white border-verdict-proven;
+    pointer-events: none;
+  }
+
+  /* Section header */
+  .section-header {
+    @apply flex items-center gap-2 mb-3;
+  }
+
+  .section-title {
+    @apply text-xs font-semibold uppercase tracking-wider text-text-muted;
+  }
+
+  .section-divider {
+    @apply h-px bg-border my-4;
+  }
+
+  /* Empty state */
+  .empty-state {
+    @apply flex flex-col items-center justify-center py-20 text-center;
+  }
+
+  .empty-state-icon {
+    @apply w-12 h-12 mb-4 text-text-muted;
+  }
+
+  .empty-state-title {
+    @apply text-lg font-medium text-text-primary mb-1;
+  }
+
+  .empty-state-desc {
+    @apply text-sm text-text-secondary max-w-md mb-6;
+  }
+
+  /* Loading state — calm, specific */
+  .loading-skeleton {
+    @apply bg-surface-elev rounded-sm animate-pulse;
+  }
+
+  .loading-text {
+    @apply h-4 bg-surface-elev rounded-sm w-2/3 animate-pulse mb-2;
+  }
+
+  .loading-text.short {
+    @apply w-1/3;
+  }
+
+  /* Alert card — silhouette triage */
+  .alert-card {
+    @apply bg-surface border border-border rounded-sm p-3 mb-3 cursor-pointer hover:bg-surface-hover transition-colors duration-150 group;
+    @apply border-l-4 border-transparent;
+  }
+
+  .alert-card:hover {
+    @apply border-border-focus;
+  }
+
+  .alert-card.proven {
+    @apply border-verdict-proven;
+  }
+
+  .alert-card.refuted {
+    @apply border-verdict-refuted;
+  }
+
+  .alert-card.unknown {
+    @apply border-verdict-unknown;
+  }
+
+  .alert-card.unreachable {
+    @apply border-transparent border-l-4 border-text-muted;
+  }
+
+  .alert-card-header {
+    @apply flex items-center justify-between mb-2;
+  }
+
+  .alert-card-title {
+    @apply text-sm font-medium text-text-primary line-clamp-1;
+  }
+
+  .alert-card-meta {
+    @apply text-xs text-text-muted mb-1;
+  }
+
+  .alert-card-footer {
+    @apply flex items-center gap-3 mt-2 pt-2 border-t border-border/50;
+  }
+
+  /* Kanban column */
+  .kanban-column {
+    @apply bg-surface border border-border rounded-sm p-2 flex-1 min-w-[260px];
+  }
+
+  .kanban-column-header {
+    @apply flex items-center justify-between mb-3 pb-2 border-b border-border/50;
+  }
+
+  .kanban-column-title {
+    @apply text-xs font-semibold text-text-secondary;
+  }
+
+  .kanban-column-count {
+    @apply text-[10px] font-mono text-text-muted;
+  }
+
+  /* Analytics card */
+  .analytics-card {
+    @apply bg-surface border border-border rounded-sm p-4;
+  }
+
+  .analytics-value {
+    @apply text-2xl font-bold text-text-primary mb-1;
+  }
+
+  .analytics-label {
+    @apply text-xs text-text-muted;
+  }
+
+  /* Scope policy editor — safety control styling */
+  .scope-control {
+    @apply bg-surface border border-border rounded-sm p-4;
+    @apply border-l-4 border-verdict-refuted;
+  }
+
+  .scope-control-label {
+    @apply text-xs font-semibold uppercase tracking-wider text-text-muted mb-2;
+  }
+
+  /* Audit log entry — hash-chained */
+  .audit-entry {
+    @apply flex items-start gap-3 py-2 border-b border-border/50 last:border-0;
+  }
+
+  .audit-entry.chain-link {
+    @apply border-l-2 border-text-muted pl-2;
+  }
+
+  .audit-entry.verified {
+    @apply border-l-2 border-verdict-proven pl-2;
+  }
+
+  .audit-entry-unverified {
+    @apply border-l-2 border-verdict-unknown pl-2;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .font-mono-xs {
+    @apply font-mono text-[11px];
+  }
+
+  .line-clamp-1 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-surface-dark text-text-primary;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  input, textarea, select, button {
+    font-family: inherit;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Consolas', monospace;
+  }
+
+  /* Focus styles for keyboard navigation */
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand/50 rounded-sm;
+  }
+
+  /* Respect reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

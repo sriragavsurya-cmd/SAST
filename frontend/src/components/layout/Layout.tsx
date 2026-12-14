@@ -1,21 +1,25 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { BarChart3, Folder, ShieldAlert, Settings, Terminal } from 'lucide-react'
 
 const navItems = [
-  { path: '/', label: 'Dashboard', icon: '📊' },
-  { path: '/projects', label: 'Projects', icon: '📁' },
-  { path: '/analytics', label: 'Analytics', icon: '📈' },
-  { path: '/admin', label: 'Admin', icon: '⚙️' },
+  { path: '/', label: 'Triage Board', icon: BarChart3 },
+  { path: '/projects', label: 'Projects', icon: Folder },
+  { path: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { path: '/admin', label: 'Admin', icon: Settings },
 ]
 
 export default function Layout() {
   const location = useLocation()
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b border-gray-200 px-6 py-4">
+    <div className="min-h-screen bg-surface-dark text-text-primary">
+      <nav className="bg-surface border-b border-border px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-xl font-bold text-blue-600">ProveIt-SAST</span>
+            <div className="w-8 h-8 rounded bg-brand flex items-center justify-center">
+              <ShieldAlert className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xl font-bold text-text-primary tracking-tight">ProveIt-SAST</span>
           </div>
           <div className="flex gap-4">
             {navItems.map((item) => (
@@ -25,12 +29,12 @@ export default function Layout() {
                 className={({ isActive }) =>
                   `px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-blue-100 text-blue-600'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      ? 'bg-surface-elev text-brand border border-brand/50'
+                      : 'text-text-secondary hover:text-text-primary hover:bg-surface-hover'
                   }`
                 }
               >
-                {item.icon} {item.label}
+                <item.icon className="w-4 h-4" /> <span className="ml-1">{item.label}</span>
               </NavLink>
             ))}
           </div>
