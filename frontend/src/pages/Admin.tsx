@@ -14,8 +14,9 @@ export default function Admin() {
   const loadAdmin = async () => {
     try {
       const data = await api.getMCPServers()
-      setServers(data.servers || [])
-      data.servers?.forEach(async (s: any) => {
+      const serverList = Array.isArray(data) ? data : (data.servers || [])
+      setServers(serverList)
+      serverList.forEach(async (s: any) => {
         try {
           const h = await api.checkMCPHealth(s.name)
           setHealth((prev) => ({ ...prev, [s.name]: h }))

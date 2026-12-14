@@ -102,26 +102,26 @@ class ApiService {
 
   // Proof
   async getProof(alertId: string) {
-    const response = await this.client.get(`/proofs/alert/${alertId}`)
+    const response = await this.client.get(`/alerts/${alertId}/proof`)
     return response.data
   }
 
   // Refutation
   async getRefutation(alertId: string) {
-    const response = await this.client.get(`/refutations/alert/${alertId}`)
+    const response = await this.client.get(`/alerts/${alertId}/refutation`)
     return response.data
   }
 
   // Verdict
   async getVerdict(alertId: string) {
-    const response = await this.client.get(`/verdicts/alert/${alertId}`)
+    const response = await this.client.get(`/alerts/${alertId}/verdict`)
     return response.data
   }
 
   // Evidence
   async getEvidence(alertId?: string) {
     const params: any = {}
-    if (alertId) params.alert_id = alertId
+    if (alertId) params.owner_id = alertId
     const response = await this.client.get('/evidence/', { params })
     return response.data
   }
@@ -132,20 +132,20 @@ class ApiService {
   }
 
   // Replay
-  async replayProof(alertId: string) {
-    const response = await this.client.post(`/orchestrator/replay-proof`, {
+  async replayProof(alertId: string, projectId?: string, commitSha?: string) {
+    const response = await this.client.post('/orchestrator/workflow/replay-proof', {
       alert_id: alertId,
+      project_id: projectId,
+      commit_sha: commitSha || '',
     })
     return response.data
   }
 
   // Orchestrator
-  async transitionAlert(alertId: string, action: string, actor: string, details?: any) {
-    const response = await this.client.post('/orchestrator/transition', {
+  async transitionAlert(alertId: string, action: string, _actor?: string, _details?: any) {
+    const response = await this.client.post('/orchestrator/process', {
       alert_id: alertId,
       action,
-      actor,
-      details,
     })
     return response.data
   }

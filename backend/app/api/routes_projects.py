@@ -30,7 +30,7 @@ async def create_project(
         "repo_url": project.repo_url,
         "build_cmd": project.build_cmd,
         "scope_policy": project.scope_policy or {},
-        "owner_id": str(project.owner_id),
+        "owner_id": str(project.owner_id or current_user.user_id or UUID(int=0)),
     }
     row = await database.fetch_one(query=query, values=values)
     if not row:

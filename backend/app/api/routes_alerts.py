@@ -95,3 +95,84 @@ async def update_alert(
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found")
     return dict(row)
+
+
+@router.get("/{alert_id}/hypothesis")
+async def get_alert_hypothesis(
+    alert_id: UUID,
+    current_user: schemas.TokenData = Depends(require_developer),
+):
+    """Get the latest reachability hypothesis for an alert."""
+    query = """
+        SELECT id, alert_id, project_id, entry_point, path, required_inputs,
+               candidate_bypasses, sanitizer_analysis, authentication_requirements,
+               reachability_status, confidence, created_at, updated_at
+        FROM hypotheses
+        WHERE alert_id = :alert_id
+        ORDER BY created_at DESC
+        LIMIT 1
+    """
+    row = await database.fetch_one(query=query, values={"alert_id": str(alert_id)})
+    return dict(row) if row else None
+
+
+@router.get("/{alert_id}/proof")
+async def get_alert_proof(
+    alert_id: UUID,
+    current_user: schemas.TokenData = Depends(require_developer),
+):
+    """Get the latest proof execution for an alert."""
+    query = """
+        SELECT p.id, p.hypothesis_id, p.build_id, p.project_id, p.payload, p.mode,
+               p.result, p.transcript_ref, p.sandbox_id, p.execution_started_at,
+               p.execution_completed_at, p.validation_status, p.safety_classification,
+               p.created_at, p.updated_at
+        FROM proofs p
+        JOIN hypotheses h ON p.hypothesis_id = h.id
+        WHERE h.alert_id = :alert_id
+        ORDER BY p.created_at DESC
+        LIMIT 1
+    """
+    row = await database.fetch_one(query=query, values={"alert_id": str(alert_id)})
+    return dict(row) if row else None
+
+
+@router.get("/{alert_id}/refutation")
+async def get_alert_refutation(
+    alert_id: UUID,
+    current_user: schemas.TokenData = Depends(require_developer),
+):
+    """Get the latest refutation analysis for an alert."""
+    query = """
+        SELECT r.id, r.proof_id, r.project_id, r.verdict, r.reasoning,
+               r.differential_test_result, r.protection_analysis, r.evidence_ref,
+               r.final_recommendation, r.confidence, r.created_at, r.updated_at
+        FROM refutations r
+        JOIN proofs p ON r.proof_id = p.id
+        JOIN hypotheses h ON p.hypothesis_id = h.id
+        WHERE h.alert_id = :alert_id
+        ORDER BY r.created_at DESC
+        LIMIT 1
+    """
+    row = await database.fetch_one(query=query, values={"alert_id": str(alert_id)})
+    return dict(row) if row else None
+
+
+@router.get("/{alert_id}/verdict")
+async def get_alert_verdict(
+    alert_id: UUID,
+    current_user: schemas.TokenData = Depends(require_developer),
+):
+    """Get the latest final verdict for an alert."""
+    query = """
+        SELECT id, alert_id, project_id, final_state, verified_severity,
+               calibrated_confidence, raw_confidence, scoring_explanation,
+               cwe_base_severity, demonstrated_impact, reachability_constraints,
+               created_at, updated_at
+        FROM verdicts
+        WHERE alert_id = :alert_id
+        ORDER BY created_at DESC
+        LIMIT 1
+    """
+    row = await database.fetch_one(query=query, values={"alert_id": str(alert_id)})
+    return dict(row) if row else None

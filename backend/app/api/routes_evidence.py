@@ -19,6 +19,7 @@ async def list_evidence(
     project_id: Optional[UUID] = Query(None),
     owner_type: Optional[str] = Query(None),
     owner_id: Optional[UUID] = Query(None),
+    alert_id: Optional[UUID] = Query(None),
     kind: Optional[schemas.EvidenceKind] = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
@@ -33,9 +34,10 @@ async def list_evidence(
     if owner_type:
         conditions.append("owner_type = :owner_type")
         values["owner_type"] = owner_type
-    if owner_id:
+    effective_owner_id = owner_id or alert_id
+    if effective_owner_id:
         conditions.append("owner_id = :owner_id")
-        values["owner_id"] = str(owner_id)
+        values["owner_id"] = str(effective_owner_id)
     if kind:
         conditions.append("kind = :kind")
         values["kind"] = kind

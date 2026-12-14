@@ -45,6 +45,15 @@ async def get_analytics_summary(
 
     fpr_rate = (refuted / total * 100) if total > 0 else 0.0
 
+    cwe_rows = await database.fetch_all(
+        query=f"SELECT cwe, COUNT(*) as count FROM alerts WHERE {where_clause} AND cwe IS NOT NULL GROUP BY cwe ORDER BY count DESC",
+        values=values,
+    )
+    sev_rows = await database.fetch_all(
+        query=f"SELECT raw_severity, COUNT(*) as count FROM alerts WHERE {where_clause} GROUP BY raw_severity",
+        values=values,
+    )
+
     return schemas.AnalyticsSummary(
         total_alerts=total,
         proven_count=proven,
@@ -56,8 +65,8 @@ async def get_analytics_summary(
         total_tokens=0,
         total_compute_seconds=0.0,
         verdict_distribution={"proven": proven, "refuted": refuted, "unknown": unknown},
-        severity_distribution={},
-        cwe_distribution={},
+        severity_distribution={row["raw_severity"]: row["count"] for row in sev_rows},
+        cwe_distribution={row["cwe"]: row["count"] for row in cwe_rows},
     )
 
 
@@ -67,10 +76,12 @@ async def get_calibration_metrics(
     current_user: schemas.TokenData = Depends(require_developer),
 ):
     """Get confidence calibration metrics."""
+    from app.services.calibration_engine import calibration_engine
+    metrics = calibration_engine.get_calibration_metrics()
     return schemas.CalibrationMetrics(
-        expected_calibration_error=0.0,
-        brier_score=0.0,
-        reliability_diagram_data=[],
+        expected_calibration_error=metrics["expected_calibration_error"],
+        brier_score=metrics["brier_score"],
+        reliability_diagram_data=metrics["reliability_diagram_data"],
     )
 
 

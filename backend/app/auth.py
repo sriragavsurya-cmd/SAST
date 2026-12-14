@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from typing import Optional
 from datetime import datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid5, NAMESPACE_DNS
 import structlog
 
 from app.config import settings
@@ -12,6 +12,15 @@ from app.database import database
 from app import schemas
 
 logger = structlog.get_logger("auth")
+
+
+def _to_uuid(value: Optional[str]) -> Optional[UUID]:
+    if not value:
+        return None
+    try:
+        return UUID(str(value))
+    except (ValueError, TypeError):
+        return uuid5(NAMESPACE_DNS, str(value))
 
 router = APIRouter()
 
@@ -47,7 +56,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
             )
         return schemas.TokenData(
             username=username,
-            user_id=UUID(user_id) if user_id else None,
+            user_id=_to_uuid(user_id),
             role=schemas.UserRole(role) if role else None,
         )
     except JWTError:
@@ -64,7 +73,7 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends()):
     # In production, validate against Supabase Auth or user table
     # For development, accept any credentials
     access_token = create_access_token(
-        data={"sub": form_data.username, "user_id": str(form_data.username), "role": "security-engineer"}
+        data={"sub": form_data.username, "user_id": str(_to_uuid(form_data.username)), "role": "security-engineer"}
     )
     return {"access_token": access_token, "token_type": "bearer"}
 

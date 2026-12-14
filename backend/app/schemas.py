@@ -91,8 +91,12 @@ class ProjectBase(BaseModel):
     owner_id: UUID
 
 
-class ProjectCreate(ProjectBase):
-    pass
+class ProjectCreate(BaseModel):
+    name: str = Field(..., min=1, max=255)
+    repo_url: Optional[str] = None
+    build_cmd: Optional[str] = None
+    scope_policy: Optional[Dict[str, Any]] = None
+    owner_id: Optional[UUID] = None
 
 
 class ProjectUpdate(BaseModel):

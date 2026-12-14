@@ -19,6 +19,11 @@ sys.path.insert(0, backend_dir)
 sys.path.insert(0, project_root)
 
 from app.services.workflow import ProveItSASTWorkflow
+from mcp_servers.sast_mcp.server import sast_mcp
+from mcp_servers.sandbox_build_mcp.server import sandbox_build_mcp
+from mcp_servers.sandbox_run_mcp.server import sandbox_run_mcp
+from mcp_servers.exploit_proof_mcp.server import exploit_proof_mcp
+from mcp_servers.report_mcp.server import report_mcp
 
 
 async def main():
@@ -26,8 +31,13 @@ async def main():
     print("ProveIt-SAST Demo: End-to-End Vulnerability Verification")
     print("=" * 60)
 
-    # Initialize workflow
+    # Initialize workflow and register MCP servers
     workflow = ProveItSASTWorkflow()
+    workflow.register_mcp_server("sast", sast_mcp)
+    workflow.register_mcp_server("sandbox-build", sandbox_build_mcp)
+    workflow.register_mcp_server("sandbox-run", sandbox_run_mcp)
+    workflow.register_mcp_server("exploit-proof", exploit_proof_mcp)
+    workflow.register_mcp_server("report", report_mcp)
     workflow.initialize()
 
     print("\n[1] Initializing workflow components...")
