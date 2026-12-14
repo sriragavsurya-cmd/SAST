@@ -3,6 +3,7 @@
 from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from contextlib import asynccontextmanager
 from typing import List, Dict, Any, Optional
@@ -202,7 +203,7 @@ app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc):
     logger.error("unhandled_exception", error=str(exc), path=request.url.path)
-    return HTTPException(
+    return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        detail="Internal server error",
+        content={"detail": "Internal server error"},
     )

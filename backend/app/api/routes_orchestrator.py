@@ -8,7 +8,7 @@ import structlog
 from app.database import database
 from app import schemas
 from app.auth import get_current_user, require_security_engineer
-from services.workflow import workflow
+from app.services.workflow import workflow
 
 logger = structlog.get_logger("orchestrator")
 

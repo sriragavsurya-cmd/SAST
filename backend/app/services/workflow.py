@@ -1,7 +1,9 @@
 """ProveIt-SAST Workflow Integration - End-to-end pipeline orchestration."""
 
 import structlog
+import sys
 import uuid
+from pathlib import Path
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
 
@@ -10,14 +12,29 @@ from app.llm_provider import llm_manager, initialize_llm_providers
 from app.services.services import ScoringService, BuildService, ProofExecutionService
 from app.services.calibration_engine import calibration_engine
 from app.services.ingestion_service import IngestionPipeline
-from agents.agents import (
-    PlannerAgent,
-    ReachabilityAnalystAgent,
-    PoCEngineerAgent,
-    RefuterValidatorAgent,
-    ReporterAgent,
-)
-from mcp_servers.base import MCPServer
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+if _REPO_ROOT.exists() and str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+try:
+    from agents.agents import (
+        PlannerAgent,
+        ReachabilityAnalystAgent,
+        PoCEngineerAgent,
+        RefuterValidatorAgent,
+        ReporterAgent,
+    )
+    from mcp_servers.base import MCPServer
+    _AGENTS_AVAILABLE = True
+except ImportError:
+    PlannerAgent = None
+    ReachabilityAnalystAgent = None
+    PoCEngineerAgent = None
+    RefuterValidatorAgent = None
+    ReporterAgent = None
+    MCPServer = Any
+    _AGENTS_AVAILABLE = False
 
 logger = structlog.get_logger("workflow")
 
@@ -69,6 +86,10 @@ class ProveItSASTWorkflow:
 
     def _create_agents(self):
         """Create agents with MCP server access."""
+        if not _AGENTS_AVAILABLE:
+            raise RuntimeError(
+                "Agent orchestration packages ('agents', 'mcp_servers') are not available in this deployment."
+            )
         self.planner = PlannerAgent(mcp_servers={})
         self.reachability_analyst = ReachabilityAnalystAgent(mcp_servers=self.mcp_servers)
         self.poc_engineer = PoCEngineerAgent(mcp_servers=self.mcp_servers)

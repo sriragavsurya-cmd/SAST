@@ -9,12 +9,20 @@ These models are a typed read/write layer ON TOP of that schema.
 
 import structlog
 import json
-import numpy as np
 from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime
-from sklearn.isotonic import IsotonicRegression
-from sklearn.metrics import brier_score_loss
 from app.config import settings
+
+try:
+    import numpy as np
+    from sklearn.isotonic import IsotonicRegression
+    from sklearn.metrics import brier_score_loss
+    _ML_AVAILABLE = True
+except ImportError:
+    np = None
+    IsotonicRegression = Any
+    brier_score_loss = None
+    _ML_AVAILABLE = False
 
 logger = structlog.get_logger("calibration")
 
@@ -62,21 +70,19 @@ class CalibrationEngine:
         if not self.calibration_data:
             return 0.0
 
-        confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
-        accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
-
-        bin_boundaries = np.linspace(0, 1, n_bins + 1)
+        confidences = [d["predicted_confidence"] / 100.0 for d in self.calibration_data]
+        accuracies = [1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data]
+        n = len(confidences)
         ece = 0.0
 
         for i in range(n_bins):
-            bin_lower = bin_boundaries[i]
-            bin_upper = bin_boundaries[i + 1]
-            in_bin = (confidences > bin_lower) & (confidences <= bin_upper)
-            prop_in_bin = in_bin.mean()
-
-            if prop_in_bin > 0:
-                accuracy_in_bin = accuracies[in_bin].mean()
-                avg_confidence_in_bin = confidences[in_bin].mean()
+            bin_lower = i / n_bins
+            bin_upper = (i + 1) / n_bins
+            indices = [idx for idx, c in enumerate(confidences) if bin_lower < c <= bin_upper]
+            if indices:
+                prop_in_bin = len(indices) / n
+                accuracy_in_bin = sum(accuracies[idx] for idx in indices) / len(indices)
+                avg_confidence_in_bin = sum(confidences[idx] for idx in indices) / len(indices)
                 ece += prop_in_bin * abs(avg_confidence_in_bin - accuracy_in_bin)
 
         self.ece = float(ece)
@@ -87,10 +93,15 @@ class CalibrationEngine:
         if not self.calibration_data:
             return 0.0
 
-        confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
-        accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
+        confidences = [d["predicted_confidence"] / 100.0 for d in self.calibration_data]
+        accuracies = [1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data]
 
-        self.brier_score = float(brier_score_loss(accuracies, confidences))
+        if _ML_AVAILABLE and brier_score_loss is not None:
+            self.brier_score = float(brier_score_loss(np.array(accuracies), np.array(confidences)))
+        else:
+            self.brier_score = float(
+                sum((c - a) ** 2 for c, a in zip(confidences, accuracies)) / len(confidences)
+            )
         return self.brier_score
 
     def compute_reliability_diagram(
@@ -101,25 +112,22 @@ class CalibrationEngine:
         if not self.calibration_data:
             return []
 
-        confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
-        accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
-
-        bin_boundaries = np.linspace(0, 1, n_bins + 1)
+        confidences = [d["predicted_confidence"] / 100.0 for d in self.calibration_data]
+        accuracies = [1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data]
         diagram = []
 
         for i in range(n_bins):
-            bin_lower = bin_boundaries[i]
-            bin_upper = bin_boundaries[i + 1]
-            in_bin = (confidences > bin_lower) & (confidences <= bin_upper)
-            prop_in_bin = in_bin.mean()
+            bin_lower = i / n_bins
+            bin_upper = (i + 1) / n_bins
+            indices = [idx for idx, c in enumerate(confidences) if bin_lower < c <= bin_upper]
 
-            if prop_in_bin > 0:
-                accuracy_in_bin = float(accuracies[in_bin].mean())
-                avg_confidence_in_bin = float(confidences[in_bin].mean())
-                count = int(in_bin.sum())
+            if indices:
+                accuracy_in_bin = sum(accuracies[idx] for idx in indices) / len(indices)
+                avg_confidence_in_bin = sum(confidences[idx] for idx in indices) / len(indices)
+                count = len(indices)
             else:
                 accuracy_in_bin = 0.0
-                avg_confidence_in_bin = float((bin_lower + bin_upper) / 2)
+                avg_confidence_in_bin = (bin_lower + bin_upper) / 2
                 count = 0
 
             diagram.append({
@@ -135,6 +143,9 @@ class CalibrationEngine:
 
     def fit_isotonic_regression(self) -> bool:
         """Fit isotonic regression model for calibration."""
+        if not _ML_AVAILABLE:
+            logger.warning("isotonic_unavailable", reason="scikit-learn not installed")
+            return False
         if len(self.calibration_data) < 10:
             logger.warning("insufficient_calibration_data", count=len(self.calibration_data))
             return False
@@ -155,22 +166,26 @@ class CalibrationEngine:
             logger.warning("insufficient_calibration_data", count=len(self.calibration_data))
             return False
 
-        confidences = np.array([d["predicted_confidence"] / 100.0 for d in self.calibration_data])
-        accuracies = np.array([1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data])
+        confidences = [d["predicted_confidence"] / 100.0 for d in self.calibration_data]
+        accuracies = [1.0 if d["actual_correct"] else 0.0 for d in self.calibration_data]
+        n = len(confidences)
 
         best_temp = 1.0
         best_ece = float("inf")
 
-        for temp in np.linspace(0.5, 3.0, 50):
-            calibrated = confidences ** (1.0 / temp)
-            bin_boundaries = np.linspace(0, 1, 11)
+        for step in range(50):
+            temp = 0.5 + (2.5 * step / 49)
+            calibrated = [c ** (1.0 / temp) for c in confidences]
             ece = 0.0
             for i in range(10):
-                bl = bin_boundaries[i]
-                bu = bin_boundaries[i + 1]
-                in_bin = (calibrated > bl) & (calibrated <= bu)
-                if in_bin.mean() > 0:
-                    ece += in_bin.mean() * abs(calibrated[in_bin].mean() - accuracies[in_bin].mean())
+                bl = i / 10.0
+                bu = (i + 1) / 10.0
+                indices = [idx for idx, c in enumerate(calibrated) if bl < c <= bu]
+                if indices:
+                    prop = len(indices) / n
+                    avg_c = sum(calibrated[idx] for idx in indices) / len(indices)
+                    avg_a = sum(accuracies[idx] for idx in indices) / len(indices)
+                    ece += prop * abs(avg_c - avg_a)
             if ece < best_ece:
                 best_ece = ece
                 best_temp = float(temp)
