@@ -13,7 +13,7 @@ module.exports = {
         'surface-hover': '#23262e',
 
         // Text tokens
-        'text-primary': '#e8ea-ed',
+        'text-primary': '#e8eaed',
         'text-secondary': '#8b949e',
         'text-muted': '#6e7681',
 

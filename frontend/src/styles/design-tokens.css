@@ -12,7 +12,7 @@
     --surface-hover: #23262e;
 
     /* Text tokens */
-    --text-primary: #e8ea-ed;
+    --text-primary: #e8eaed;
     --text-secondary: #8b949e;
     --text-muted: #6e7681;
     --text-inverse: #0b0c0f;
@@ -89,8 +89,8 @@
     @apply inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider;
   }
 
-  .priority-chip.critical { @apply bg-refuted/10 text-refuted border border-refuted/30; }
-  .priority-chip.high { @apply bg-unknown/10 text-unknown border border-unknown/30; }
+  .priority-chip.critical { @apply bg-verdict-refuted/10 text-verdict-refuted border border-verdict-refuted/30; }
+  .priority-chip.high { @apply bg-verdict-unknown/10 text-verdict-unknown border border-verdict-unknown/30; }
   .priority-chip.medium { @apply bg-brand/10 text-brand border border-brand/30; }
   .priority-chip.low { @apply bg-text-secondary/10 text-text-secondary border border-text-secondary/30; }
 
@@ -180,7 +180,7 @@
 
   /* Alert card — silhouette triage */
   .alert-card {
-    @apply bg-surface border border-border rounded-sm p-3 mb-3 cursor-pointer hover:bg-surface-hover transition-colors duration-150 group;
+    @apply bg-surface border border-border rounded-sm p-3 mb-3 cursor-pointer hover:bg-surface-hover transition-colors duration-150;
     @apply border-l-4 border-transparent;
   }
 
