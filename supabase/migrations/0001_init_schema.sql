@@ -254,7 +254,8 @@ CREATE POLICY admin_all_evidence ON evidence FOR ALL TO admin
 CREATE POLICY admin_all_reports ON reports FOR ALL TO admin
     USING (EXISTS (SELECT 1 FROM projects p WHERE p.id = reports.project_id AND p.owner_id = auth.uid()))
     WITH CHECK (EXISTS (SELECT 1 FROM projects p WHERE p.id = reports.project_id AND p.owner_id = auth.uid()));
-CREATE POLICY admin_all_audit_log ON audit_log FOR ALL TO admin USING (true);
+CREATE POLICY admin_all_audit_log ON audit_log FOR ALL TO admin
+    USING (actor = auth.uid()::text) WITH CHECK (actor = auth.uid()::text);
 CREATE POLICY admin_all_scope_policies ON scope_policies FOR ALL TO admin
     USING (EXISTS (SELECT 1 FROM projects p WHERE p.id = scope_policies.project_id AND p.owner_id = auth.uid()))
     WITH CHECK (EXISTS (SELECT 1 FROM projects p WHERE p.id = scope_policies.project_id AND p.owner_id = auth.uid()));
